@@ -1,0 +1,43 @@
+name: Баг
+description: Помилка в «Відкритому класі» (qa-manual чи людина). Для «Географії» — звичайна Issue.
+title: ''
+labels: ['type:bug']
+body:
+  - type: input
+    id: story
+    attributes:
+      label: Історія
+      placeholder: 'Story: #<номер>'
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Серйозність
+      options: [Блокує критерій приймання, Помітна, Дрібниця]
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Пристрій і мережа
+      placeholder: Телефон 390×844, Slow 3G / комп'ютер 1440
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Кроки
+      placeholder: |
+        1. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Очікувано / фактично
+    validations:
+      required: true
+  - type: textarea
+    id: media
+    attributes:
+      label: Скріни й відео
+      description: Скріни — прямі посилання з pipeline-assets; відео — артефакт запуску

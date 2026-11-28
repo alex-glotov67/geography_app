@@ -1,0 +1,50 @@
+name: Історія (BA)
+description: Історія користувача з критеріями приймання — вхід для qa-auto та engineer. docs/process.md
+title: ''
+labels: ['type:story', 'status:analysis']
+body:
+  - type: input
+    id: brief
+    attributes:
+      label: Бриф
+      placeholder: '#32'
+    validations:
+      required: true
+  - type: textarea
+    id: story
+    attributes:
+      label: Історія
+      placeholder: Як <ведучий / учасник / гість>, я хочу …, щоб …
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Критерії приймання
+      description: AC1, AC2… — Given / When / Then; кожен перевіряється на комп'ютері (1440) і телефоні (390×844)
+      placeholder: |
+        AC1: Given … When … Then …
+    validations:
+      required: true
+  - type: textarea
+    id: edge
+    attributes:
+      label: Крайні випадки
+      description: Слабка мережа, порожній стан, довгі імена, 50 учасників, повторний вхід…
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Не робимо
+    validations:
+      required: true
+  - type: textarea
+    id: links
+    attributes:
+      label: Макети / посилання
+  - type: input
+    id: branch
+    attributes:
+      label: Гілка
+      placeholder: feat/<номер>-<slug>
+    validations:
+      required: true

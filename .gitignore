@@ -32,3 +32,10 @@ sources/
 
 # Звіти Lighthouse (npm run perf)
 .lighthouse/
+
+# Конвеєр агентів: робочі файли запуску (артефакти) і дослідницькі сценарії QA/демо
+pipeline-output/
+apps/classroom/e2e/explore/
+apps/*/dist/
+apps/*/test-results/
+apps/*/playwright-report/

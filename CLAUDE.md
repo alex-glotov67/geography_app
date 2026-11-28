@@ -9,6 +9,7 @@
 - Стек: React + Vite + TypeScript, TanStack Router/Query/Table, Zustand, React Hook Form + zod, Mantine, dnd-kit, vite-plugin-pwa; Supabase (Postgres, Auth, RLS, Realtime, Edge Functions на Deno), регіон ЄС; локальний Supabase CLI для розробки і CI, один хмарний prod-проєкт; хостинг — Cloudflare Workers зі статичними ресурсами (assets-only, `wrangler.jsonc`, SPA через `not_found_handling`; Pages не використовуємо); CI — GitHub Actions.
 - Навчальна база: модельна програма НУШ «Географія. 6–9 класи» (наказ МОН №795 від 12.07.2021), підручники Гільберг Т., Довгань А., Совенко В., робочі зошити «Генеза», КТП вчителя.
 - Пілот: 8 клас. Дизайн затверджено на полотні; скриншоти — `docs/design/`, токени — розділ 13 SPEC.
+- **«Відкритий клас»** (робоча назва) — новий продукт у `apps/classroom` (npm workspace, свій Vite і Worker `open-class`); концепція — `docs/classroom/concept.md`. Наявний застосунок «Географія» заморожено: лише баг-фікси. Задачі «Відкритого класу» ведуть агенти конвеєра (`docs/process.md`, ролі `.claude/agents/`): лише у вікнах з пульта #35, без мержу, деплою й секретів; приймає людина міткою `status:accepted`.
 
 ## Як працюємо
 - Виконуй **лише ту фазу**, яку назвав вчитель (розділ 16 SPEC). Не переходь до наступної самостійно.

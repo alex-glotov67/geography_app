@@ -11,6 +11,10 @@ export default tseslint.config(
       'coverage',
       'playwright-report',
       'test-results',
+      'apps/*/dist',
+      'apps/*/playwright-report',
+      'apps/*/test-results',
+      'pipeline-output',
       'docs/design',
       'src/types/database.types.ts', // генерується: npm run db:types
       'supabase/functions/**/!(_shared)/**',

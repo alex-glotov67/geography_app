@@ -1,0 +1,13 @@
+# Обов'язкове рев'ю власника (ruleset main: require_code_owner_review, tools/protect-main.sh).
+# Агент не може послабити власні правила: конвеєр, ролі, CI, міграції й функції змінює лише власник.
+# «*» — твій approve на будь-який шлях: схвалення бота (Actions може схвалювати PR) мерж не відкриває.
+*                           @alex-glotov67
+/.github/                   @alex-glotov67
+/.claude/                   @alex-glotov67
+/tools/pipeline/            @alex-glotov67
+/tools/*.sh                 @alex-glotov67
+/supabase/migrations/       @alex-glotov67
+/supabase/functions/        @alex-glotov67
+/wrangler.jsonc             @alex-glotov67
+/apps/*/wrangler.jsonc      @alex-glotov67
+/CLAUDE.md                  @alex-glotov67
