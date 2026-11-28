@@ -1,0 +1,12 @@
+// «Відкритий клас» — окремий Worker зі статичними ресурсами. Preview у PR завантажує
+// .github/workflows/classroom.yml з власним (згенерованим) конфігом; цей — для локального `wrangler dev`.
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "open-class",
+  "compatibility_date": "2026-10-12",
+  "preview_urls": true,
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

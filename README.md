@@ -46,6 +46,10 @@ npm run dev
 | `npm run fonts:metrics` | метрики fallback-шрифтів (після оновлення `@fontsource`) |
 | `scripts/backup/roundtrip-local.sh` | бекап локальної БД і Storage → відновлення → звірка рядків і входу (як у CI) |
 | `scripts/backup/restore-local.sh <каталог>` | розшифрований бекап prod → локальний Supabase (docs/setup.md, 7.3) |
+| `npm run dev -w apps/classroom` | «Відкритий клас»: дев-сервер, http://localhost:5174 |
+| `npm run build -w apps/classroom` / `e2e -w apps/classroom` | «Відкритий клас»: збірка / Playwright (комп'ютер 1440 + телефон) на :4174 |
+| `npx vitest run tools` | тести конвеєра агентів (вікна, черга, ліміт) і ботів |
+| `tools/labels.sh [пульт]` / `tools/protect-main.sh` | мітки конвеєра / ruleset `main` — запускає власник (`docs/process.md`) |
 
 ## Структура
 
@@ -66,9 +70,18 @@ scripts/backup/               дамп БД + Storage, відновлення в
 scripts/check-dist.ts         перевірка збірки
 e2e/                          Playwright
 wrangler.jsonc                Cloudflare Workers static assets: dist/ + SPA-fallback
+apps/classroom/               «Відкритий клас» (npm workspace): окремий Vite-застосунок і Worker open-class
+tools/pipeline/               диспетчер конвеєра агентів: вікна (#35), черга, ліміт, підсумки запусків
+tools/bots/                   боти-учасники для навантаження кімнати (каркас)
+.claude/agents/               ролі агентів: ba, qa-auto, engineer, reviewer, qa-manual, demo
 ```
 
 Prod: **https://geography-app.alexglotov67.workers.dev/**
+
+## «Відкритий клас» і конвеєр агентів
+- «Відкритий клас» (робоча назва) — браузерний 2D-клас у `apps/classroom`. Концепція — `docs/classroom/concept.md`, дорожня карта — #33. «Географію» заморожено: лише баг-фікси.
+- Конвеєр агентів (`docs/process.md`): бриф PM → `ba` → `qa-auto` → `engineer` → `reviewer` → `qa-manual` → `demo` → людина ставить `status:accepted`. Агенти працюють лише у вікнах з пульта #35 (`/window`, `/stop`, `/status`), не більше 2 запусків одночасно, не більше 3 кіл «інженер ↔ QA». Мерж, деплой і секрети агентам недоступні; PR агента без `status:accepted` і approve власника не злити.
+- Preview кожного PR з `apps/classroom` — версія Worker'а `open-class` з аліасом `pr-<n>`, URL коментарем у PR.
 
 ## Фаза 3 — конструктор (у роботі)
 

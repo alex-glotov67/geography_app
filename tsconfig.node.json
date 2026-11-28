@@ -24,5 +24,5 @@
       "@shared/*": ["./supabase/functions/_shared/*"]
     }
   },
-  "include": ["vite.config.ts", "playwright.config.ts", "scripts", "e2e"]
+  "include": ["vite.config.ts", "playwright.config.ts", "scripts", "e2e", "tools"]
 }

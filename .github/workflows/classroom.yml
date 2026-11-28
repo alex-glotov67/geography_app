@@ -1,0 +1,150 @@
+name: Відкритий клас
+
+# Перевірки apps/classroom і preview-URL у PR (docs/process.md, «Preview і демо»).
+# Job «перевірка» — обов'язковий у ruleset'і, тож запускається на кожен PR, а без змін у
+# apps/classroom чи tools/ лише швидко проходить.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Гілки агентів: викликає after-run.ts (події від GITHUB_TOKEN workflow не запускають)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: classroom-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  WRANGLER_VERSION: 4.149.0 # як у package.json; оновлювати разом
+
+jobs:
+  check:
+    name: Відкритий клас — перевірка
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    outputs:
+      changed: ${{ steps.changes.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Чи змінено застосунок або конвеєр
+        id: changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          case "$GITHUB_EVENT_NAME" in
+            pull_request) base=$BASE_SHA ;;
+            push) base=$BEFORE ;;
+            *) base=$(git merge-base origin/main HEAD) ;;
+          esac
+          changed=$(git diff --name-only "$base" HEAD -- apps/classroom tools package.json package-lock.json .github/workflows/classroom.yml || echo all)
+          echo "changed=$([ -n "$changed" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "Змінено: ${changed:-нічого}"
+      - uses: actions/setup-node@v4
+        if: steps.changes.outputs.changed == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - if: steps.changes.outputs.changed == 'true'
+        run: npm ci
+      - name: Lint
+        if: steps.changes.outputs.changed == 'true'
+        run: npx eslint apps/classroom tools
+      - name: Типи
+        if: steps.changes.outputs.changed == 'true'
+        run: npm run typecheck -w apps/classroom
+      - name: Тести конвеєра й застосунку
+        if: steps.changes.outputs.changed == 'true'
+        run: npx vitest run tools apps/classroom
+      - name: Збірка
+        if: steps.changes.outputs.changed == 'true'
+        run: npm run build -w apps/classroom
+      - name: Playwright (desktop + mobile)
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          npx playwright install --with-deps chromium
+          npm run e2e -w apps/classroom
+      - uses: actions/upload-artifact@v4
+        if: steps.changes.outputs.changed == 'true'
+        with:
+          name: classroom-dist
+          path: apps/classroom/dist
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: classroom-playwright
+          path: |
+            apps/classroom/playwright-report
+            apps/classroom/test-results
+          retention-days: 7
+
+  preview:
+    name: Відкритий клас — preview
+    needs: check
+    # Лише гілки цього репозиторію (не форки) і лише зі зміненим застосунком
+    if: >-
+      needs.check.outputs.changed == 'true' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: preview # CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID — не production
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      # Код гілки тут НЕ виконується: лише готовий статичний dist і конфіг, згенерований нижче
+      - uses: actions/download-artifact@v4
+        with:
+          name: classroom-dist
+          path: dist
+      - name: Конфіг Worker'а (не з гілки — у ньому міг би бути build.command)
+        env:
+          WORKER: ${{ vars.CLASSROOM_WORKER_NAME || 'open-class' }}
+        run: |
+          jq -n --arg name "$WORKER" '{
+            name: $name,
+            compatibility_date: "2026-10-12",
+            preview_urls: true,
+            assets: { directory: "./dist", not_found_handling: "single-page-application" }
+          }' > wrangler.json
+      - name: Завантажити версію з preview-аліасом
+        id: upload
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          pr=${PR_NUMBER:-$(gh pr list -R "$GITHUB_REPOSITORY" --head "$GITHUB_REF_NAME" --json number -q '.[0].number')}
+          if [ -z "$pr" ]; then echo "PR для гілки не знайдено — preview без коментаря"; fi
+          npm install -g --ignore-scripts "wrangler@$WRANGLER_VERSION"
+          wrangler versions upload --config wrangler.json --preview-alias "pr-${pr:-$GITHUB_RUN_ID}" | tee upload.log
+          url=$(grep -oE 'https://pr-[^ ]+\.workers\.dev' upload.log | tail -1)
+          [ -n "$url" ] || url=$(grep -oE 'https://[^ ]+\.workers\.dev' upload.log | tail -1)
+          [ -n "$url" ] || { echo "::error::wrangler не повернув preview-URL"; exit 1; }
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "pr=$pr" >> "$GITHUB_OUTPUT"
+      - name: Коментар з preview-URL (один на PR, оновлюється)
+        if: steps.upload.outputs.pr != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ steps.upload.outputs.pr }}
+          URL: ${{ steps.upload.outputs.url }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          marker='<!-- pipeline:preview -->'
+          body=$(printf '%s\n**Preview «Відкритого класу»:** %s\n\nКоміт `%s`, бекенд — тестовий Supabase.' "$marker" "$URL" "${HEAD_SHA::7}")
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate -q ".[] | select(.body | startswith(\"$marker\")) | .id" | tail -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -f body="$body" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -f body="$body" > /dev/null
+          fi

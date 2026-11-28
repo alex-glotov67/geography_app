@@ -2,6 +2,9 @@
   "name": "geography-6-9",
   "private": true,
   "version": "0.0.0",
+  "workspaces": [
+    "apps/*"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22.12"

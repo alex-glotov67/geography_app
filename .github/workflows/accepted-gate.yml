@@ -1,0 +1,43 @@
+name: accepted-gate
+
+# Обов'язкова перевірка ruleset'у main (tools/protect-main.sh): PR агента (github-actions[bot])
+# зливається лише з міткою status:accepted, яку поставила ЛЮДИНА після демо. PR людей проходять одразу.
+# Новий push агента подій не породжує — на новому коміті перевірки немає, і мерж знову чекає людину;
+# перед новим колом engineer'а диспетчер ще й знімає status:accepted з PR.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  pull-requests: read
+  issues: read
+
+jobs:
+  accepted-gate:
+    name: accepted-gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: PR агента — лише після status:accepted від людини
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          ACCEPTED: ${{ contains(github.event.pull_request.labels.*.name, 'status:accepted') }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          if [ "$AUTHOR" != 'github-actions[bot]' ]; then
+            echo "PR від $AUTHOR — мітка status:accepted не потрібна."
+            exit 0
+          fi
+          if [ "$ACCEPTED" != 'true' ]; then
+            echo "::error title=Чекає приймання::PR агента: подивись демо в Issue і постав status:accepted (або changes-requested)."
+            exit 1
+          fi
+          actor=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/events" --paginate \
+            -q '[.[] | select(.event == "labeled" and .label.name == "status:accepted")] | last | .actor.login')
+          if [ -z "$actor" ] || [ "$actor" = 'github-actions[bot]' ]; then
+            echo "::error title=Мітку поставив не людина::status:accepted має поставити людина після демо (зараз: ${actor:-невідомо})."
+            exit 1
+          fi
+          echo "Прийнято: $actor."

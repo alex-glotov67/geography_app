@@ -1,0 +1,40 @@
+name: Бриф (PM)
+description: Задача для конвеєра агентів — вхід для бізнес-аналітика (ba). docs/process.md
+title: 'Бриф: '
+labels: ['type:brief', 'status:analysis']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Агенти візьмуть бриф лише у вікні роботи (пульт конвеєра) і лише якщо мітки поставив хтось із правом write.
+  - type: input
+    id: epic
+    attributes:
+      label: Епік
+      description: Номер епіку з дорожньої карти (мітка epic:<n>)
+      placeholder: '1'
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Мета
+      description: Яку проблему користувача розв'язуємо і як зрозуміємо, що вдалося
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Що зробити
+      description: Поведінка, ролі (ведучий / учасник / гість), пристрої
+    validations:
+      required: true
+  - type: textarea
+    id: out-of-scope
+    attributes:
+      label: Не робимо
+  - type: textarea
+    id: decisions
+    attributes:
+      label: Рішення власника й посилання
+      description: Макети, docs/classroom/concept.md, обмеження
